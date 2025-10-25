@@ -1,0 +1,66 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper functions
+    function isAuth() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuth() && request.auth.uid == userId;
+    }
+    
+    // Users collection
+    match /users/{userId} {
+      allow read: if isAuth();
+      allow write: if isOwner(userId);
+      
+      match /stats/{document=**} {
+        allow read: if isAuth();
+        allow write: if isOwner(userId);
+      }
+      
+      match /achievements/{document=**} {
+        allow read: if isAuth();
+        allow write: if isOwner(userId);
+      }
+      
+      match /friends/{friendId} {
+        allow read: if isAuth();
+        allow write: if isOwner(userId);
+      }
+    }
+    
+    // Lessons (read-only for users)
+    match /lessons/{lessonId} {
+      allow read: if isAuth();
+      allow write: if false;
+    }
+    
+    // Exercises (read-only for users)
+    match /exercises/{exerciseId} {
+      allow read: if isAuth();
+      allow write: if false;
+    }
+    
+    // User progress
+    match /user_progress/{userId}/{document=**} {
+      allow read: if isOwner(userId);
+      allow write: if isOwner(userId);
+    }
+    
+    // Rankings (read-only)
+    match /rankings/{rankingType} {
+      allow read: if isAuth();
+      allow write: if false;
+    }
+    
+    // Test results
+    match /user_test_results/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update, delete: if false;
+    }
+  }
+}
